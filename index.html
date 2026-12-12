@@ -67,6 +67,14 @@
       <button class="alt" id="btnWhole">Canción completa</button>
     </div>
   </div>
+  <div class="card" id="setNav" style="display:none">
+    <div class="meta" id="setPos"></div>
+    <div class="row">
+      <a class="btn alt" id="setPrev" href="#">◀ Anterior</a>
+      <a class="btn" id="setNext" href="#">Siguiente ▶</a>
+      <a class="btn alt" href="./">Inicio</a>
+    </div>
+  </div>
   <h2>Marcar mientras escuchas</h2>
   <div class="card">
     <div class="row" style="margin-top:0">
@@ -93,6 +101,10 @@
 </section>
 
 <section id="homeSec">
+  <h2>Los golpes — escúchalos en orden</h2>
+  <div class="card small">Empieza por el seis por derecho: los demás golpes son variaciones de ese marco. Enlaces a videos completos (no hay tiempos publicados para fragmentos). Aire Llanero es una serie venezolana: no hay un conjunto colombiano para comparar.</div>
+  <div class="card"><ul id="golpes"></ul></div>
+
   <h2>Muestras (tiempos de la descripción del video)</h2>
   <div class="card"><ul id="samples"></ul></div>
 
@@ -132,6 +144,7 @@ function link(o){
   if(o.title)q.push('title='+encodeURIComponent(o.title));
   if(o.src)q.push('src='+encodeURIComponent(o.src));
   if(o.u)q.push('u=1');
+  if(o.set)q.push('set='+o.set+'&i='+o.i);
   return BASE+'?'+q.join('&');
 }
 
@@ -143,6 +156,29 @@ var SAMPLES=[
  {v:'vj9c029k0oQ',start:'13:04',end:'17:12',title:'Cheo Hurtado y Jorge Glem — Quitapesares (improvisación)',note:'El maestro y la nueva generación (10 #14). Escucha cómo se turnan.',src:'inicio: descripción del video; fin: duración total del video (17:12)'},
  {v:'TMVNcCSjegk',start:'0',end:null,title:'Simón Díaz — Tonada del Cabrestero (1963)',note:'La pista bisagra: el canto de cabrestero (01 #2) hecho canción. Suena entera: aún no hay un fragmento marcado.',u:1}
 ];
+var AL='Otro golpe de la serie Aire Llanero: mismo conjunto y mismas condiciones, para oír las diferencias.';
+var GOLPES=[
+ {v:'xcBtNfwQIGw',t:'Seis por derecho',n:'El armazón: el marco armónico que doblan los demás golpes. Escúchalo primero.'},
+ {v:'1ovocG32B78',t:'Seis numerao',n:'Variante numerada del seis. Compárala con la anterior.'},
+ {v:'TSkENB23Oms',t:'Seis corrío',n:'Tercera variante del seis. Los tres juntos muestran cuánto cabe en un solo marco.'},
+ {v:'9504ZMQTBlM',t:'Pajarillo en arpa — Joseíto Hernández',n:'El pajarillo es el golpe del lucimiento virtuoso y de los contrapunteos.'},
+ {v:'l899uyxfL0s',t:'Pajarillo en bandola — José de Londres',n:'Mismo golpe, otro instrumento. Compáralo con el de arpa.'},
+ {v:'liBTOH54Zso',t:'Pajarillo en cuatro — Cheo Hurtado',n:'Mismo golpe en cuatro. Compáralo con el de arpa y el de bandola.'},
+ {v:'tGNzwY5Xp-4',t:'Pajarillo en cuatro — Jorge Glem',n:'El mismo golpe una generación después de Hurtado.'},
+ {v:'XKFmkETUYmA',t:'Quirpa',n:'Rápido y empujado. '+AL},
+ {v:'O27bBNXGmOM',t:'Gabán',n:'Compuesto por Indio Figueredo hacia 1914; se volvió un género propio. '+AL},
+ {v:'EeanF1G4Fx4',t:'Periquera',n:'También atribuido a Figueredo. '+AL},
+ {v:'YIEHhUFrJuo',t:'San Rafael',n:'Uno de los golpes con nombre más antiguos. '+AL},
+ {v:'xhcpISEKbTc',t:'Zumba que zumba',n:'De los más conocidos. '+AL},
+ {v:'mJKiKiPfeAI',t:'Catira',n:AL},
+ {v:'Froo8GQhzLw',t:'Carnaval',n:AL},
+ {v:'7WDaLgF5bTw',t:'Guacharaca',n:AL},
+ {v:'HBRXvQqYHK4',t:'Guayacán',n:AL},
+ {v:'2nuUlcci6ss',t:'Merecure',n:AL},
+ {v:'DKqZRuxwylk',t:'Nuevo Callao',n:AL},
+ {v:'ulbvNWYzIAs',t:'Golpe de chipola (con comentario)',n:'12 minutos con voz hablada: cita a Samuel Bedoya sobre cómo se clasifica la chipola. La chipola tiene su propio ciclo armónico.'}
+];
+function golpeLink(i){var g=GOLPES[i];return link({v:g.v,note:g.n,title:g.t,set:'golpes',i:i})}
 var LISTS=[
  ['01 · Raíz — Cantos de trabajo de llano','PLMqn8dHGmm9k'],
  ['02 · Los golpes — La columna del joropo','PLVFh8wL-m1gw'],
@@ -196,6 +232,10 @@ $('btnCopy').onclick=function(){
 
 // ---------- home ----------
 function renderHome(){
+  $('golpes').innerHTML=GOLPES.map(function(g,i){
+    return '<li><div><b>'+(i+1)+'. '+esc(g.t)+'</b></div><div class="meta">'+esc(g.n)+'</div>'+
+      '<div class="row"><a class="btn" href="'+golpeLink(i)+'">▶ Oír</a></div></li>';
+  }).join('');
   $('samples').innerHTML=SAMPLES.map(function(s){
     var l=link({v:s.v,start:parseTime(s.start),end:parseTime(s.end),note:s.note,title:s.title,src:s.src,u:s.u});
     return '<li><div><b>'+esc(s.title)+'</b></div><div class="meta">'+
@@ -250,7 +290,18 @@ function onYouTubeIframeAPIReady(){
     }
   }});
 }
+function setupSetNav(){
+  if(P.get('set')!=='golpes')return;
+  var i=parseInt(P.get('i'),10);
+  if(isNaN(i)||i<0||i>=GOLPES.length||GOLPES[i].v!==VID)return;
+  $('setNav').style.display='block';
+  $('setPos').textContent='Golpes · '+(i+1)+' de '+GOLPES.length;
+  var pv=$('setPrev'),nx=$('setNext');
+  if(i>0)pv.href=golpeLink(i-1);else{pv.style.opacity='.4';pv.removeAttribute('href')}
+  if(i<GOLPES.length-1)nx.href=golpeLink(i+1);else{nx.style.opacity='.4';nx.removeAttribute('href');nx.textContent='Fin ▶'}
+}
 function bootPlayer(){
+  setupSetNav();
   $('playerSec').style.display='block';$('homeSec').style.display='none';
   document.title=(TTL||'Fragmento')+' · Archivo Llanero';
   var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
