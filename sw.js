@@ -1,6 +1,6 @@
 // Cachea solo la cáscara de la página. El video siempre viene de YouTube.
-var CACHE = 'archivo-llanero-v1';
-var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var CACHE = 'archivo-llanero-v2';
+var SHELL = ['./', 'index.html', 'letras.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));

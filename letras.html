@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2a1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Aprender letras · Archivo Llanero</title>
+<style>
+  :root{--bg:#121a14;--card:#1b2a1f;--ink:#f1ead9;--mute:#a9b3a3;--acc:#e0a526;--warn:#e86a4a;--ok:#7bc47f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 60px}
+  .wrap{max-width:720px;margin:0 auto}
+  header{padding:14px 16px 6px}
+  h1{font-size:20px;margin:0}
+  h1 span{color:var(--acc)}
+  h2{font-size:15px;margin:22px 16px 8px;color:var(--acc);text-transform:uppercase;letter-spacing:.8px}
+  .card{background:var(--card);border-radius:12px;margin:10px 16px;padding:12px 14px}
+  .video{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+  .video #player{position:absolute;inset:0;width:100%;height:100%}
+  button,.btn{background:var(--acc);color:#1a1405;border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+  button.alt,.btn.alt{background:#2c3f31;color:var(--ink)}
+  button.danger{background:#4a2a24;color:#ffd7cc}
+  button.on{background:var(--acc);color:#1a1405}
+  button:disabled{opacity:.4}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .meta{color:var(--mute);font-size:13px;margin-top:4px}
+  .small{font-size:13px;color:var(--mute)}
+  .badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;margin-right:6px}
+  .badge.ok{background:#25402a;color:var(--ok)}
+  .badge.warn{background:#4a2a24;color:#ffb199}
+  a{color:var(--acc)}
+  input[type=text],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #3a4f3f;background:#101712;color:var(--ink);font-size:16px;font-family:inherit}
+  textarea{min-height:130px}
+  label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+  .tabs{display:flex;gap:6px;margin:10px 16px 0;flex-wrap:wrap}
+  .tabs button{flex:1;min-width:70px;background:#2c3f31;color:var(--ink)}
+  .tabs button.on{background:var(--acc);color:#1a1405}
+  .ln{padding:7px 8px;border-radius:8px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+  .ln.act{background:#2f4a35}
+  .ln.sel{outline:1px solid var(--acc)}
+  .ln .tm{font-size:12px;color:var(--mute);min-width:42px;font-variant-numeric:tabular-nums}
+  .gap{height:12px}
+  .lab{color:var(--acc);font-size:12px;text-transform:uppercase;letter-spacing:.6px;margin:8px 8px 0}
+  .q{font-size:19px;line-height:1.9}
+  .q input{width:auto;display:inline-block;padding:2px 6px;font-size:18px;border-radius:6px;text-align:center}
+  .q input.bad{border-color:var(--warn);background:#3a1f19}
+  .q input.good{border-color:var(--ok);background:#1b3320}
+  .ctx{color:var(--mute);font-size:16px;margin-bottom:8px}
+  .miss{color:var(--warn);font-weight:700}
+  .hit{color:var(--ok)}
+  .res{margin-top:10px;font-weight:700}
+  .bar{height:8px;background:#101712;border-radius:6px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;background:var(--ok)}
+  #msg{color:var(--acc);font-size:13px;min-height:18px;margin:6px 16px 0}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Aprender <span>letras</span></h1><div class="meta"><a href="./">← Archivo Llanero</a></div></header>
+
+<div class="card">
+  <label for="songSel" style="margin-top:0">Canción</label>
+  <select id="songSel"></select>
+  <div class="row">
+    <button id="bNew">+ Nueva canción</button>
+    <button class="alt" id="bEdit">Editar</button>
+    <button class="danger" id="bDel">Borrar</button>
+  </div>
+  <div class="small" style="margin-top:8px">Las letras se guardan solo en este navegador (el repositorio es público y las letras tienen derechos de autor).</div>
+</div>
+
+<div class="card hide" id="editor">
+  <label for="eTitle" style="margin-top:0">Título y artista</label>
+  <input type="text" id="eTitle" placeholder="Ej.: Carmentea — Luis Ariel Rey">
+  <label for="eUrl">Enlace de YouTube (video con letra)</label>
+  <input type="text" id="eUrl" placeholder="https://www.youtube.com/watch?v=...">
+  <label for="eLyr">Letra: un verso por línea, línea en blanco entre estrofas. Opcional: <code>[Coro]</code> en su línea para nombrar la estrofa; <code>1:23 verso</code> para dar el tiempo.</label>
+  <textarea id="eLyr" placeholder="Primer verso&#10;Segundo verso&#10;&#10;[Coro]&#10;Verso del coro"></textarea>
+  <label><input type="checkbox" id="eVer" style="width:auto;margin-right:6px">Ya revisé la letra oyendo la canción</label>
+  <div class="row">
+    <button id="eSave">Guardar</button>
+    <button class="alt" id="eCancel">Cancelar</button>
+  </div>
+</div>
+
+<div class="card hide" id="playerCard" style="padding:8px">
+  <div class="video"><div id="player"></div></div>
+  <div class="row" style="padding:0 6px">
+    <button class="alt" id="bRate">Velocidad 1×</button>
+    <button class="alt" id="bPause">⏸ Pausa</button>
+  </div>
+  <div class="meta" id="vState" style="padding:0 6px"></div>
+</div>
+
+<div class="card hide" id="statsCard">
+  <div id="stats"></div>
+  <div class="bar"><i id="barFill" style="width:0"></i></div>
+  <div class="row">
+    <select id="stSel" style="flex:1;min-width:140px"></select>
+  </div>
+</div>
+
+<div class="tabs hide" id="tabs">
+  <button data-m="leer" class="on">Leer</button>
+  <button data-m="huecos">Huecos</button>
+  <button data-m="seguir">Continuar</button>
+  <button data-m="estrofa">Estrofa</button>
+</div>
+
+<div id="msg"></div>
+<div class="card hide" id="panel"></div>
+
+<h2>Copia de seguridad</h2>
+<div class="card">
+  <div class="small">Como todo vive en el navegador, copia esto de vez en cuando. Para restaurar, pega el texto abajo.</div>
+  <div class="row">
+    <button class="alt" id="bBackup">Copiar copia</button>
+    <button class="alt" id="bRestore">Restaurar desde lo pegado</button>
+  </div>
+  <textarea id="bTxt" style="min-height:70px;margin-top:8px" placeholder="Pega aquí la copia para restaurar"></textarea>
+</div>
+</div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+function say(t){$('msg').textContent=t;clearTimeout(say._t);say._t=setTimeout(function(){$('msg').textContent=''},4000)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(t){t=Math.max(0,t);var m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+(s<10?'0':'')+s}
+function parseTime(s){var p=String(s).split(':').map(Number);if(p.some(isNaN))return null;return p.length===2?p[0]*60+p[1]:p.length===3?p[0]*3600+p[1]*60+p[2]:null}
+
+// ---------- almacenamiento ----------
+var K_SONGS='llanera.letras.v1',K_PROG='llanera.letras.prog.v1',K_LAST='llanera.letras.last';
+function jget(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){say('No pude guardar en este navegador.')}}
+var songs=jget(K_SONGS,[]),prog=jget(K_PROG,{}),cur=null,mode='leer',stz='all';
+function saveSongs(){jset(K_SONGS,songs)}
+function saveProg(){jset(K_PROG,prog)}
+
+// ---------- letra: parseo ----------
+function parseLyrics(txt){
+  var lines=[],stz=0,label=null,fresh=true,any=false;
+  String(txt).replace(/\r/g,'').split('\n').forEach(function(raw){
+    var s=raw.trim();
+    if(!s){if(any&&!fresh){stz++;fresh=true}return}
+    var m=s.match(/^\[([^\]\d][^\]]*)\]$/);
+    if(m){if(!fresh){stz++}label=m[1];fresh=true;return}
+    var t=null,mm=s.match(/^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s+(.+)$/);
+    if(mm){t=parseTime(mm[1]);s=mm[2]}
+    lines.push({x:s,t:t,s:stz,l:label});label=null;fresh=false;any=true;
+  });
+  return lines;
+}
+function lyricsToText(song){
+  var out=[],last=-1;
+  song.lines.forEach(function(l){
+    if(l.s!==last&&last!==-1)out.push('');
+    if(l.s!==last&&l.l)out.push('['+l.l+']');
+    last=l.s;out.push((l.t!=null?fmt(l.t)+' ':'')+l.x);
+  });
+  return out.join('\n');
+}
+function ytId(u){
+  u=String(u||'').trim();if(!u)return '';
+  var m=u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
+  if(m)return m[1];
+  return /^[\w-]{11}$/.test(u)?u:'';
+}
+
+// ---------- comparación ----------
+function norm(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ\s]/g,' ').replace(/\s+/g,' ').trim()}
+function words(s){var n=norm(s);return n?n.split(' '):[]}
+function lcsMask(exp,got){ // qué palabras esperadas aparecen, en orden
+  var n=exp.length,m=got.length,d=[],i,j;
+  for(i=0;i<=n;i++){d.push([]);for(j=0;j<=m;j++)d[i].push(0)}
+  for(i=1;i<=n;i++)for(j=1;j<=m;j++)d[i][j]=exp[i-1]===got[j-1]?d[i-1][j-1]+1:Math.max(d[i-1][j],d[i][j-1]);
+  var mask=exp.map(function(){return false});i=n;j=m;
+  while(i>0&&j>0){
+    if(exp[i-1]===got[j-1]){mask[i-1]=true;i--;j--}
+    else if(d[i-1][j]>=d[i][j-1])i--;else j--;
+  }
+  return mask;
+}
+function score(expTxt,gotTxt){
+  var e=words(expTxt),g=words(gotTxt);if(!e.length)return {r:1,mask:[],raw:[]};
+  var mask=lcsMask(e,g),hit=mask.filter(Boolean).length;
+  // penaliza palabras de más (relleno)
+  var extra=Math.max(0,g.length-hit-(e.length-hit)),r=Math.max(0,(hit-extra*0.5)/e.length);
+  return {r:r,mask:mask,raw:String(expTxt).trim().split(/\s+/)};
+}
+function markedHtml(expTxt,mask){
+  var raw=String(expTxt).trim().split(/\s+/),k=0;
+  return raw.map(function(w){
+    var nw=words(w);if(!nw.length)return esc(w);
+    var ok=mask[k];k+=nw.length;
+    return '<span class="'+(ok?'hit':'miss')+'">'+esc(w)+'</span>';
+  }).join(' ');
+}
+
+// ---------- repaso espaciado ----------
+var INT=[2*60e3,10*60e3,864e5,3*864e5,7*864e5,21*864e5];
+function key(i){return cur.id+':'+i}
+function pr(i){return prog[key(i)]||{b:-1,d:0}}
+function grade(i,ok){
+  var p=pr(i);var b=ok?Math.min((p.b<0?0:p.b)+1,5):0;
+  prog[key(i)]={b:b,d:Date.now()+INT[b]};saveProg();
+}
+function inScope(i){return stz==='all'||String(cur.lines[i].s)===String(stz)}
+function candidates(){
+  var idx=[];cur.lines.forEach(function(l,i){if(inScope(i))idx.push(i)});return idx;
+}
+function pick(filter){
+  var now=Date.now(),c=candidates().filter(filter||function(){return true});
+  if(!c.length)return -1;
+  var due=c.filter(function(i){return pr(i).d<=now});
+  var pool=due.length?due:c;
+  pool.sort(function(a,b){return pr(a).d-pr(b).d});
+  pool=pool.slice(0,6);
+  if(!due.length)say('Nada vence ahora: practicando igual.');
+  var i=pool[Math.floor(Math.random()*pool.length)];
+  if(Q&&Q.i===i&&pool.length>1)return pick(filter);
+  return i;
+}
+function renderStats(){
+  var c=candidates(),mast=c.filter(function(i){return pr(i).b>=3}).length,seen=c.filter(function(i){return pr(i).b>=0}).length,now=Date.now();
+  var due=c.filter(function(i){return pr(i).b>=0&&pr(i).d<=now}).length;
+  $('stats').innerHTML='<b>'+mast+'</b> de '+c.length+' versos dominados · '+seen+' vistos · '+due+' por repasar';
+  $('barFill').style.width=(c.length?100*mast/c.length:0)+'%';
+}
+
+// ---------- video ----------
+var yt=null,ytReady=false,pendingVid=null,lineEnd=null,tick=null;
+function loadApi(){
+  if(window.YT&&YT.Player){makePlayer();return}
+  if(document.getElementById('ytapi'))return;
+  var s=document.createElement('script');s.id='ytapi';s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+  window.onYouTubeIframeAPIReady=makePlayer;
+}
+function makePlayer(){
+  if(yt||!pendingVid)return;
+  yt=new YT.Player('player',{videoId:pendingVid,playerVars:{playsinline:1,rel:0,modestbranding:1,origin:location.origin},events:{
+    onReady:function(){ytReady=true;startTick()},
+    onError:function(e){$('vState').textContent='No se pudo reproducir aquí (error '+e.data+'). Abre el video en YouTube.'}
+  }});
+}
+function setVideo(v){
+  $('playerCard').classList.toggle('hide',!v);
+  if(!v)return;
+  pendingVid=v;
+  if(yt&&ytReady){yt.cueVideoById(v)}else loadApi();
+}
+function startTick(){
+  if(tick)return;
+  tick=setInterval(function(){
+    if(!yt||!ytReady||!yt.getCurrentTime)return;
+    var t=yt.getCurrentTime();
+    $('vState').textContent='Ahora: '+fmt(t);
+    if(lineEnd!=null&&t>=lineEnd){lineEnd=null;yt.pauseVideo()}
+    if(mode==='leer')hilite(t);
+  },250);
+}
+function playAt(t,end){if(!yt||!ytReady||t==null)return;lineEnd=end==null?null:end;yt.seekTo(t,true);yt.playVideo()}
+function lineEndTime(i){ // fin = inicio del siguiente verso con tiempo
+  for(var j=i+1;j<cur.lines.length;j++)if(cur.lines[j].t!=null)return cur.lines[j].t;
+  return null;
+}
+function hasTimes(){return cur&&cur.lines.some(function(l){return l.t!=null})}
+$('bPause').onclick=function(){if(!yt||!ytReady)return;if(yt.getPlayerState()===1){yt.pauseVideo();$('bPause').textContent='▶ Seguir'}else{lineEnd=null;yt.playVideo();$('bPause').textContent='⏸ Pausa'}};
+var rates=[1,0.75,0.5];
+$('bRate').onclick=function(){
+  if(!yt||!ytReady)return;
+  var r=yt.getPlaybackRate(),n=rates[(rates.indexOf(r)+1)%rates.length];
+  yt.setPlaybackRate(n);$('bRate').textContent='Velocidad '+n+'×';
+};
+
+// ---------- canciones ----------
+function refreshSongSel(){
+  var s=$('songSel');
+  s.innerHTML=songs.length?songs.map(function(x){return '<option value="'+x.id+'">'+esc(x.title)+'</option>'}).join(''):'<option value="">(aún no hay canciones)</option>';
+  if(cur)s.value=cur.id;
+}
+function selectSong(id){
+  cur=songs.filter(function(x){return x.id===id})[0]||null;
+  if(cur)jset(K_LAST,cur.id);
+  stz='all';Q=null;
+  var has=!!cur;
+  ['statsCard','tabs','panel'].forEach(function(n){$(n).classList.toggle('hide',!has)});
+  if(has){setVideo(cur.v);fillStz();render()}else setVideo('');
+}
+function fillStz(){
+  var ids=[],seen={};
+  cur.lines.forEach(function(l){if(!seen[l.s]){seen[l.s]=1;ids.push([l.s,l.l])}});
+  $('stSel').innerHTML='<option value="all">Toda la canción</option>'+ids.map(function(a,n){return '<option value="'+a[0]+'">Estrofa '+(n+1)+(a[1]?' — '+esc(a[1]):'')+'</option>'}).join('');
+  $('stSel').value=stz;
+}
+$('stSel').onchange=function(){stz=this.value;Q=null;render()};
+$('songSel').onchange=function(){selectSong(this.value)};
+var editing=null;
+function openEditor(song){
+  editing=song;$('editor').classList.remove('hide');
+  $('eTitle').value=song?song.title:'';
+  $('eUrl').value=song&&song.v?'https://www.youtube.com/watch?v='+song.v:'';
+  $('eLyr').value=song?lyricsToText(song):'';
+  $('eVer').checked=song?!!song.ok:false;
+  $('eTitle').focus();
+}
+$('bNew').onclick=function(){openEditor(null)};
+$('bEdit').onclick=function(){if(cur)openEditor(cur);else say('Primero crea una canción.')};
+$('eCancel').onclick=function(){$('editor').classList.add('hide')};
+$('eSave').onclick=function(){
+  var title=$('eTitle').value.trim(),lines=parseLyrics($('eLyr').value),v=ytId($('eUrl').value);
+  if(!title){say('Ponle título.');return}
+  if(!lines.length){say('Pega la letra.');return}
+  if($('eUrl').value.trim()&&!v){say('No reconozco ese enlace de YouTube.');return}
+  if(editing){
+    // conserva tiempos ya sellados si el texto del verso no cambió
+    var old={};editing.lines.forEach(function(l){old[norm(l.x)]=l.t});
+    lines.forEach(function(l){if(l.t==null&&old[norm(l.x)]!=null)l.t=old[norm(l.x)]});
+    editing.title=title;editing.v=v;editing.lines=lines;editing.ok=$('eVer').checked;
+    if(Object.keys(prog).length)pruneProg(editing);
+  }else{
+    songs.push({id:'s'+Date.now().toString(36),title:title,v:v,lines:lines,ok:$('eVer').checked});
+  }
+  saveSongs();$('editor').classList.add('hide');
+  var id=editing?editing.id:songs[songs.length-1].id;
+  refreshSongSel();$('songSel').value=id;selectSong(id);say('Guardada.');
+};
+function pruneProg(song){var n=song.lines.length;Object.keys(prog).forEach(function(k){var p=k.split(':');if(p[0]===song.id&&+p[1]>=n)delete prog[k]});saveProg()}
+$('bDel').onclick=function(){
+  if(!cur)return;
+  if($('bDel').dataset.arm==='1'){
+    var id=cur.id;songs=songs.filter(function(x){return x.id!==id});Object.keys(prog).forEach(function(k){if(k.split(':')[0]===id)delete prog[k]});
+    saveSongs();saveProg();$('bDel').textContent='Borrar';$('bDel').dataset.arm='0';
+    cur=null;refreshSongSel();selectSong(songs.length?songs[0].id:'');return;
+  }
+  $('bDel').dataset.arm='1';$('bDel').textContent='Toca otra vez para borrar';
+  setTimeout(function(){$('bDel').dataset.arm='0';$('bDel').textContent='Borrar'},3000);
+};
+
+// ---------- pestañas ----------
+document.querySelectorAll('#tabs button').forEach(function(b){
+  b.onclick=function(){mode=b.getAttribute('data-m');Q=null;render()};
+});
+var Q=null;
+function render(){
+  if(!cur)return;
+  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-m')===mode)});
+  renderStats();
+  if(mode==='leer')renderLeer();
+  else if(mode==='huecos')newHuecos();
+  else if(mode==='seguir')newSeguir();
+  else newEstrofa();
+}
+function verBadge(){return cur.ok?'<span class="badge ok">LETRA REVISADA</span>':'<span class="badge warn">LETRA SIN VERIFICAR — revísala oyendo</span>'}
+
+// ---------- modo Leer ----------
+var stamp=null;
+function renderLeer(){
+  var h=verBadge(),last=-1;
+  h+='<div style="margin-top:8px">';
+  cur.lines.forEach(function(l,i){
+    if(!inScope(i))return;
+    if(last!==-1&&l.s!==last)h+='<div class="gap"></div>';
+    if(l.s!==last&&l.l)h+='<div class="lab">'+esc(l.l)+'</div>';
+    last=l.s;
+    h+='<div class="ln" data-i="'+i+'"><span class="tm">'+(l.t!=null?fmt(l.t):'')+'</span><span>'+esc(l.x)+'</span></div>';
+  });
+  h+='</div>';
+  h+='<div class="row"><button class="alt" id="bStamp">⏱ Sellar siguiente verso</button><button class="alt" id="bUnstamp">↶ Quitar último sello</button></div>';
+  h+='<div class="small" style="margin-top:8px">Toca un verso con tiempo para oírlo. Para poner tiempos: reproduce la canción y toca “Sellar” justo cuando empieza cada verso, en orden. Los tiempos los pones tú; yo no oigo la música.</div>';
+  $('panel').innerHTML=h;
+  $('panel').onclick=function(e){
+    var ln=e.target.closest&&e.target.closest('.ln');if(!ln)return;
+    var i=+ln.getAttribute('data-i'),l=cur.lines[i];
+    if(l.t!=null)playAt(l.t,lineEndTime(i));
+  };
+  $('bStamp').onclick=function(){
+    if(!yt||!ytReady){say('El video aún no carga.');return}
+    var i=-1;for(var j=0;j<cur.lines.length;j++)if(cur.lines[j].t==null){i=j;break}
+    if(i<0){say('Todos los versos ya tienen tiempo.');return}
+    cur.lines[i].t=Math.round(yt.getCurrentTime()*10)/10;saveSongs();renderLeer();
+  };
+  $('bUnstamp').onclick=function(){
+    for(var j=cur.lines.length-1;j>=0;j--)if(cur.lines[j].t!=null){cur.lines[j].t=null;break}
+    saveSongs();renderLeer();
+  };
+}
+var lastAct=-1;
+function hilite(t){
+  if(!hasTimes())return;
+  var a=-1;cur.lines.forEach(function(l,i){if(l.t!=null&&l.t<=t+0.2)a=i});
+  if(a===lastAct)return;lastAct=a;
+  document.querySelectorAll('#panel .ln').forEach(function(n){n.classList.toggle('act',+n.getAttribute('data-i')===a)});
+}
+
+// ---------- utilidades de quiz ----------
+function hearBtn(i){return cur.lines[i].t!=null?'<button class="alt" id="bHear">🔊 Oír el verso</button>':''}
+function bindHear(i){
+  var b=$('bHear');if(b)b.onclick=function(){playAt(cur.lines[i].t,lineEndTime(i)||cur.lines[i].t+8)};
+}
+function enterKey(fn){
+  $('panel').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&e.target.tagName!=='TEXTAREA'){e.preventDefault();fn()}};
+}
+function empty(){$('panel').innerHTML='<div class="small">No hay versos en esta selección.</div>'}
+
+// ---------- modo Huecos ----------
+var LEVELS=[['Fácil',0.2],['Medio',0.45],['Difícil',0.75]],lvl=0;
+function newHuecos(){
+  var i=pick();if(i<0)return empty();
+  var toks=cur.lines[i].x.split(/\s+/),cand=[];
+  toks.forEach(function(w,k){if(norm(w).length>=3)cand.push(k)});
+  if(!cand.length)toks.forEach(function(w,k){cand.push(k)});
+  var n=Math.max(1,Math.round(cand.length*LEVELS[lvl][1])),hide={};
+  var pool=cand.slice();
+  while(n-- >0&&pool.length){var r=Math.floor(Math.random()*pool.length);hide[pool.splice(r,1)[0]]=1}
+  Q={i:i,toks:toks,hide:hide,done:false};drawHuecos();
+}
+function drawHuecos(){
+  var l=cur.lines[Q.i],h='<div class="row" style="margin:0 0 8px">'+LEVELS.map(function(a,n){return '<button class="'+(n===lvl?'on':'alt')+'" data-l="'+n+'">'+a[0]+'</button>'}).join('')+'</div>';
+  if(Q.i>0&&cur.lines[Q.i-1].s===l.s)h+='<div class="ctx">'+esc(cur.lines[Q.i-1].x)+'</div>';
+  h+='<div class="q" id="qline">'+Q.toks.map(function(w,k){
+    if(!Q.hide[k])return esc(w);
+    var core=w.replace(/^[^\wáéíóúüñÁÉÍÓÚÜÑ]+|[^\wáéíóúüñÁÉÍÓÚÜÑ]+$/g,'');
+    var pre=w.slice(0,w.indexOf(core)),post=w.slice(w.indexOf(core)+core.length);
+    return esc(pre)+'<input type="text" data-k="'+k+'" size="'+Math.max(3,core.length)+'" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">'+esc(post);
+  }).join(' ')+'</div>';
+  h+='<div class="row"><button id="bCheck">Comprobar</button><button class="alt" id="bGive">No me la sé</button>'+hearBtn(Q.i)+'</div><div class="res" id="res"></div>';
+  $('panel').innerHTML=h;bindHear(Q.i);
+  $('panel').querySelectorAll('[data-l]').forEach(function(b){b.onclick=function(){lvl=+b.getAttribute('data-l');newHuecos()}});
+  var first=$('panel').querySelector('input');if(first)first.focus();
+  $('bCheck').onclick=checkHuecos;
+  $('bGive').onclick=function(){checkHuecos(true)};
+  enterKey(function(){Q.done?newHuecos():checkHuecos()});
+}
+function checkHuecos(give){
+  if(Q.done){newHuecos();return}
+  var ok=true;
+  $('panel').querySelectorAll('input[data-k]').forEach(function(inp){
+    var exp=norm(Q.toks[+inp.getAttribute('data-k')]),got=norm(inp.value);
+    var good=!give&&exp===got;if(!good)ok=false;
+    inp.classList.add(good?'good':'bad');inp.readOnly=true;
+    if(!good)inp.value=Q.toks[+inp.getAttribute('data-k')].replace(/^[^\wáéíóúüñÁÉÍÓÚÜÑ]+|[^\wáéíóúüñÁÉÍÓÚÜÑ]+$/g,'');
+  });
+  Q.done=true;grade(Q.i,ok);renderStats();
+  $('res').innerHTML=(ok?'<span class="hit">✓ Bien.</span>':'<span class="miss">✗ Esa vuelve pronto.</span>')+' <button id="bNext" style="margin-left:8px">Siguiente ▸</button>';
+  $('bNext').onclick=newHuecos;$('bNext').focus();
+  $('bCheck').disabled=true;$('bGive').disabled=true;
+}
+
+// ---------- modo Continuar ----------
+function newSeguir(){
+  var i=pick(function(i){return i>0});if(i<0)return empty();
+  Q={i:i,done:false};drawSeguir();
+}
+function drawSeguir(){
+  var h='<div class="ctx">Dice:</div><div class="q" style="margin-bottom:10px">'+esc(cur.lines[Q.i-1].x)+'</div>';
+  h+='<label style="margin-top:0">¿Qué sigue?</label><input type="text" id="ans" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">';
+  h+='<div class="row"><button id="bCheck">Comprobar</button><button class="alt" id="bGive">No me la sé</button>'+hearBtn(Q.i-1)+'</div><div class="res" id="res"></div>';
+  $('panel').innerHTML=h;bindHear(Q.i-1);$('ans').focus();
+  $('bCheck').onclick=function(){checkSeguir(false)};
+  $('bGive').onclick=function(){checkSeguir(true)};
+  enterKey(function(){Q.done?newSeguir():checkSeguir(false)});
+}
+function checkSeguir(give){
+  if(Q.done){newSeguir();return}
+  var l=cur.lines[Q.i],got=give?'':$('ans').value,s=score(l.x,got),ok=!give&&s.r>=0.85;
+  Q.done=true;grade(Q.i,ok);renderStats();
+  $('ans').readOnly=true;$('bCheck').disabled=true;$('bGive').disabled=true;
+  $('res').innerHTML='<div class="q" style="font-size:18px;line-height:1.5">'+markedHtml(l.x,give?l.x.split(/\s+/).map(function(){return false}):s.mask)+'</div>'+
+    (ok?'<span class="hit">✓ Bien.</span>':'<span class="miss">✗ Esa vuelve pronto.</span>')+' <button id="bNext" style="margin-left:8px">Siguiente ▸</button>';
+  $('bNext').onclick=newSeguir;$('bNext').focus();
+}
+
+// ---------- modo Estrofa ----------
+function newEstrofa(){
+  var groups={};cur.lines.forEach(function(l,i){if(inScope(i))(groups[l.s]=groups[l.s]||[]).push(i)});
+  var ks=Object.keys(groups);if(!ks.length)return empty();
+  var now=Date.now(),best=ks.map(function(k){
+    var d=Math.min.apply(null,groups[k].map(function(i){return pr(i).d}));return {k:k,d:d}
+  }).sort(function(a,b){return a.d-b.d}).slice(0,3);
+  var pickK=best[Math.floor(Math.random()*best.length)].k;
+  if(Q&&Q.k===pickK&&best.length>1)pickK=best.filter(function(b){return b.k!==Q.k})[0].k;
+  Q={k:pickK,idx:groups[pickK],done:false};drawEstrofa();
+}
+function drawEstrofa(){
+  var first=cur.lines[Q.idx[0]],hint=first.x.split(/\s+/).slice(0,2).join(' ');
+  var h='<div class="ctx">'+(first.l?'<b>'+esc(first.l)+'</b> · ':'')+'Empieza: <b>'+esc(hint)+'…</b> ('+Q.idx.length+' versos)</div>';
+  h+='<textarea id="ans" style="min-height:'+(40+Q.idx.length*26)+'px" placeholder="Escribe la estrofa, un verso por línea" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>';
+  h+='<div class="row"><button id="bCheck">Comprobar</button><button class="alt" id="bGive">No me la sé</button>'+hearBtn(Q.idx[0])+'</div><div class="res" id="res"></div>';
+  $('panel').innerHTML=h;bindHear(Q.idx[0]);$('ans').focus();
+  $('bCheck').onclick=function(){checkEstrofa(false)};
+  $('bGive').onclick=function(){checkEstrofa(true)};
+  enterKey(function(){});
+}
+function checkEstrofa(give){
+  if(Q.done)return;
+  var got=give?[]:$('ans').value.replace(/\r/g,'').split('\n').map(function(s){return s.trim()}).filter(Boolean);
+  var all=got.join(' '),h='',okN=0;
+  Q.idx.forEach(function(i,n){
+    var l=cur.lines[i],s=score(l.x,got[n]||''),ok=!give&&s.r>=0.85;
+    // si el usuario cambió el número de líneas, también acepta la mejor coincidencia en el texto completo
+    if(!ok&&!give){var s2=score(l.x,all);if(s2.r>=0.95){ok=true;s=s2}}
+    if(ok)okN++;grade(i,ok);
+    h+='<div style="margin:6px 0">'+(ok?'✓ ':'✗ ')+markedHtml(l.x,give?l.x.split(/\s+/).map(function(){return false}):s.mask)+'</div>';
+  });
+  Q.done=true;renderStats();
+  $('ans').readOnly=true;$('bCheck').disabled=true;$('bGive').disabled=true;
+  $('res').innerHTML='<div class="q" style="font-size:18px;line-height:1.4">'+h+'</div><div>'+okN+' de '+Q.idx.length+' versos bien.</div><div class="row"><button id="bNext">Otra estrofa ▸</button></div>';
+  $('bNext').onclick=newEstrofa;
+}
+
+// ---------- copia de seguridad ----------
+$('bBackup').onclick=function(){
+  var txt=JSON.stringify({songs:songs,prog:prog,v:1});
+  function fb(){var a=document.createElement('textarea');a.value=txt;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');say('Copia hecha.')}catch(e){say('No pude copiar.')}document.body.removeChild(a)}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){say('Copia hecha. Guárdala en un lugar seguro.')},fb);else fb();
+};
+$('bRestore').onclick=function(){
+  try{
+    var d=JSON.parse($('bTxt').value);
+    if(!d||!Array.isArray(d.songs))throw 0;
+    songs=d.songs;prog=d.prog||{};saveSongs();saveProg();$('bTxt').value='';
+    refreshSongSel();selectSong(songs.length?songs[0].id:'');say('Restaurado.');
+  }catch(e){say('Ese texto no es una copia válida.')}
+};
+
+// ---------- inicio ----------
+refreshSongSel();
+var last=jget(K_LAST,null);
+selectSong((songs.filter(function(s){return s.id===last})[0]||songs[0]||{}).id||'');
+if(!songs.length){$('editor').classList.remove('hide')}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+</script>
+</body>
+</html>
